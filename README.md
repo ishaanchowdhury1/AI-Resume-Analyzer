@@ -1,99 +1,72 @@
-
 # AI Resume Analyzer & ATS Optimizer
 
-An ATS (Applicant Tracking System) resume analyzer built with Python and Streamlit. Upload a resume, paste a target job description, and receive a structured analysis of resume relevance, skill gaps, formatting, and improvement opportunities.
+A Streamlit app that compares a resume with a job description and shows a keyword match score, missing skills, basic ATS format checks and bullet-point suggestions.
 
-## Live Demo
+It works in two modes:
 
-**[Open AI Resume Analyzer](https://ai-resume-analyzer-ic.streamlit.app/)**
+| Mode | Needs a key? | What it is |
+|---|---|---|
+| **Offline (default)** | No | A rule-based keyword engine. It is **not** an AI model. |
+| **LLM mode (optional)** | Yes | Sends the resume and job description to Groq (`llama-3.3-70b-versatile`), Gemini (`gemini-2.5-flash`) or OpenAI (`gpt-4o-mini`) and shows the structured result. |
 
-## Features
+**Live demo:** [ai-resume-analyzer-ic.streamlit.app](https://ai-resume-analyzer-ic.streamlit.app/)
 
-- **ATS Match Score:** Estimate how closely a resume matches a target job description.
-- **Keyword Analysis:** Identify matched skills and missing job-related keywords.
-- **Resume Audit:** Review formatting, structure, and ATS compatibility.
-- **Bullet Point Rewriter:** Get suggestions to improve resume bullet points.
-- **Analysis Report:** Export resume analysis results.
-- **Offline Mode:** Use the default ATS analysis without providing an API key.
-- **Optional AI Integration:** Configure an AI provider through Advanced AI Settings, if supported by the app.
-- **Multiple Formats:** PDF, DOCX, DOC, TXT, and Markdown, subject to the app's installed extraction dependencies.
+## What it does
 
-## How to Use
+- Reads PDF, DOCX, TXT and MD resumes (PDF text via pdfplumber, with pypdf as a fallback).
+- **Offline mode:** finds known skills in the job description (about 70 keywords such as Python, React, AWS), checks whether the resume mentions each one as a whole word, then checks contact details, section headings (Experience, Education, Skills, Projects) and the presence of numbers. The score is 65% keyword match and 35% format checks. Results are the same every run.
+- **LLM mode:** asks the model for a JSON result (score, strengths, missing skills, improvements, bullet rewrites). If the call fails or the key is wrong, the app falls back to offline mode and says so.
+- Lets you download the result as Markdown or JSON.
 
-1. Open the live demo.
-2. Upload your resume or load the sample resume.
-3. Paste the job description into the target job description box.
-4. Click **Analyze Resume Now**.
-5. Review the match score, keyword gaps, audit results, and improvement suggestions.
-6. Download the analysis report if available.
+## Limits
 
-## Run Locally
+- The score is an **estimate**. It is not a real employer ATS score and does not predict interviews.
+- Offline mode only knows a fixed list of skills. It does not understand synonyms or context.
+- Offline mode does **not** rewrite bullets. It only lists bullets that have no numbers and tells you to add real ones.
+- LLM answers can be wrong or invented. Check them, and only use numbers that are true for you.
+- Only the first 12,000 characters of the resume and 6,000 of the job description are sent to a model.
+- Tests only cover offline mode and error handling. The Groq, Gemini and OpenAI calls need a real key and are not covered by automated tests.
 
-### 1. Clone the repository
+## Privacy
+
+- Offline mode runs inside the app. Nothing is sent to an AI provider.
+- In LLM mode your resume text and job description are sent to the provider you choose, under that provider's terms.
+- The API key is typed into the sidebar, used for that session, and never saved or added to the downloads.
+
+## Run locally
 
 ```bash
 git clone https://github.com/ishaanchowdhury1/AI-Resume-Analyzer.git
 cd AI-Resume-Analyzer
-```
-
-### 2. Create a virtual environment
-
-```bash
 python3 -m venv .venv
 source .venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
-python -m pip install --upgrade pip
 pip install -r requirements.txt
-```
-
-### 4. Start the application
-
-```bash
 streamlit run resume_app.py
 ```
 
-Open the local URL displayed in the terminal, usually:
+Open http://localhost:8501. For LLM mode, paste a Groq, Gemini or OpenAI key under **Advanced AI Settings** in the sidebar.
 
-`http://localhost:8501`
+## Tests
 
-## Project Structure
-
-```text
-AI-Resume-Analyzer/
-├── resume_app.py       # Streamlit user interface
-├── resume_analyzer.py  # Resume analysis engine
-├── requirements.txt    # Python dependencies
-├── test_app_modes.py   # Application mode tests
-├── .devcontainer/      # Development container configuration
-├── .gitignore
-├── LICENSE
-└── README.md
+```bash
+python test_app_modes.py
 ```
 
-## Technology Stack
+These check offline scoring, that a bad key falls back safely without leaking the key, and text extraction.
 
-- Python
-- Streamlit
-- Resume text extraction and document processing
-- Rule-based and keyword-based ATS analysis
-- Optional AI integration, depending on configuration
+## Project structure
 
-## Important Notes
-
-The ATS match score is an estimate based on the resume content and the supplied job description. It is not an actual employer ATS score or a guarantee of an interview or job offer.
-
-Upload limits and supported document formats depend on the deployed Streamlit configuration and available dependencies. The offline analysis does not require a personal API key.
+```text
+resume_app.py        Streamlit interface
+resume_analyzer.py   Text extraction, offline engine, LLM calls
+test_app_modes.py    Offline-mode and key-safety tests
+requirements.txt     Dependencies
+```
 
 ## Author
 
-**Ishaan Chowdhury**
-
-GitHub: [@ishaanchowdhury1](https://github.com/ishaanchowdhury1)
+Ishaan Chowdhury — [@ishaanchowdhury1](https://github.com/ishaanchowdhury1)
 
 ## License
 
-This project is licensed under the MIT License.
+MIT
