@@ -1,7 +1,8 @@
 """
 Resume Analyzer — Core Logic & Multi-Format Processor
-Supports PDF, DOCX, TXT, MD text extraction with zero size limit restrictions.
-Supports Groq, Gemini, OpenAI, and a built-in Zero-API-Key Heuristic ATS Engine.
+Extracts text from PDF, DOCX, TXT and MD files.
+Analysis runs with Groq, Gemini or OpenAI when the user supplies an API key,
+and otherwise with a built-in rule-based (keyword) ATS engine that needs no key.
 """
 
 import os
@@ -34,7 +35,7 @@ Return ONLY a valid JSON object matching this exact schema (no markdown, no back
 
 
 def extract_text_from_file(file_bytes: bytes, file_name: str) -> str:
-    """Extract text from PDF, DOCX, TXT, or MD files without size restrictions."""
+    """Extract text from PDF, DOCX, TXT, or MD files."""
     ext = file_name.split(".")[-1].lower() if "." in file_name else ""
     
     if ext == "pdf":
@@ -200,28 +201,37 @@ def _parse_json_response(raw_text: str) -> Dict[str, Any]:
     return json.loads(cleaned)
 
 
+def _has_term(text: str, term: str) -> bool:
+    """True if `term` appears in `text` as a whole word/phrase (so 'go' does not match 'good')."""
+    pattern = r"(?<![a-z0-9+#])" + re.escape(term) + r"(?![a-z0-9+#])"
+    return re.search(pattern, text) is not None
+
+
 def fallback_heuristic_analyzer(resume_text: str, job_description: str) -> Dict[str, Any]:
     """
-    Built-in Intelligent ATS Analyzer Engine.
-    Runs 100% locally with zero external API calls or key requirements.
-    Calculates TF-IDF keyword match, format quality, action verb density, missing requirements,
-    and generates bullet improvements.
+    Built-in rule-based ATS check. Runs locally, no API key, no network.
+
+    It is NOT an AI model. It looks for known skill keywords from the job
+    description in the resume, checks for contact details, standard section
+    headings and numbers (metrics), and combines them into a rough score
+    (65% keyword match, 35% format checks). Results are deterministic.
     """
     r_lower = resume_text.lower()
     j_lower = job_description.lower()
-    
-    # Extract candidate tech keywords and requirements from JD
-    words_jd = set(re.findall(r"\b[a-zA-Z0-9\+#\.-]{3,25}\b", j_lower))
+
+    words_jd = re.findall(r"\b[a-zA-Z0-9\+#\.-]{3,25}\b", j_lower)
     common_stop_words = {
         "and", "the", "for", "with", "that", "this", "from", "have", "you", "will",
         "are", "your", "our", "work", "team", "years", "experience", "looking",
-        "role", "ability", "skills", "must", "plus", "ability", "working", "strong",
+        "role", "ability", "skills", "must", "plus", "working", "strong",
         "about", "what", "where", "when", "more", "other", "their", "them", "been"
     }
-    
-    keywords_jd = [w for w in words_jd if w not in common_stop_words and not w.isdigit()]
-    
-    # Tech skills library for bonus matching
+    # Keep first-seen order and drop duplicates so results are the same on every run.
+    keywords_jd = []
+    for w in words_jd:
+        if w not in common_stop_words and not w.isdigit() and w not in keywords_jd:
+            keywords_jd.append(w)
+
     known_skills = [
         "python", "java", "javascript", "typescript", "c++", "c#", "go", "golang", "rust",
         "react", "react.js", "next.js", "vue", "angular", "node.js", "express", "django", "flask", "fastapi",
@@ -232,105 +242,97 @@ def fallback_heuristic_analyzer(resume_text: str, job_description: str) -> Dict[
         "html", "css", "tailwind", "bootstrap", "spark", "hadoop", "kafka", "tableau", "power bi"
     ]
 
-    matched_skills = []
-    missing_skills = []
-    
-    # Identify key skills present in JD
-    jd_skills = [s for s in known_skills if s in j_lower]
+    jd_skills = [s for s in known_skills if _has_term(j_lower, s)]
     if not jd_skills:
         jd_skills = keywords_jd[:15]
-        
+
+    matched_skills = []
+    missing_skills = []
     for skill in jd_skills:
-        if skill in r_lower:
+        if _has_term(r_lower, skill):
             matched_skills.append(skill.title())
         else:
             missing_skills.append(skill.title())
-            
-    # Calculate Keyword Match Score (0 - 100)
+
     match_ratio = len(matched_skills) / max(len(jd_skills), 1)
     keyword_score = min(int(match_ratio * 100), 100)
-    
-    # Audit ATS Formatting & Content Indicators
+
     format_score = 0
     ats_tips = []
-    
-    # 1. Contact Info Audit
+
     has_email = bool(re.search(r"[\w\.-]+@[\w\.-]+\.\w+", resume_text))
     has_phone = bool(re.search(r"(\+\d{1,3}[\s-]?)?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{4}", resume_text))
     has_linkedin = "linkedin.com" in r_lower or "github.com" in r_lower
-    
+
     if has_email and (has_phone or has_linkedin):
         format_score += 25
     else:
         ats_tips.append("Include full contact details (email, phone number, LinkedIn/GitHub URL) at the top.")
 
-    # 2. Section Headings Audit
     sections = ["experience", "education", "skills", "projects"]
-    found_sections = [s for s in sections if s in r_lower]
+    found_sections = [s for s in sections if _has_term(r_lower, s)]
     format_score += len(found_sections) * 15
     if len(found_sections) < 4:
         missing_sec = [s.title() for s in sections if s not in found_sections]
         ats_tips.append(f"Add standard ATS section headers: {', '.join(missing_sec)}.")
 
-    # 3. Action Verbs & Metrics Quantification
-    action_verbs = ["developed", "built", "engineered", "led", "managed", "designed", "created", "improved", "increased", "reduced", "spearheaded", "implemented", "optimized"]
-    found_verbs = [v for v in action_verbs if v in r_lower]
-    
-    metrics = re.findall(r"\b\d+%\b|\$\d+|\b\d+\+\b|\b\d+x\b", resume_text)
+    metrics = re.findall(r"\b\d+%|\$\d+|\b\d+\+|\b\d+x\b", resume_text)
     if len(metrics) >= 2:
         format_score += 15
     else:
         ats_tips.append("Quantify achievements using metrics (e.g., 'increased speed by 40%', 'managed $50k budget').")
 
-    # Combine Final Match Score
     final_score = int(0.65 * keyword_score + 0.35 * format_score)
     final_score = max(min(final_score, 98), 25)
 
-    # Determine Verdict & Hire Recommendation
     if final_score >= 80:
         hire_rec = "Strong Yes"
-        verdict = f"Strong alignment with target role! Matched {len(matched_skills)} core technical skills required by the job description."
+        verdict = f"Strong keyword alignment. Matched {len(matched_skills)} of {len(jd_skills)} skills found in the job description."
     elif final_score >= 65:
         hire_rec = "Yes"
-        verdict = f"Good overall qualification match ({final_score}% match score). Addressing missing skills could significantly increase interview callbacks."
+        verdict = f"Good keyword match (score {final_score}/100). Adding the missing skills, where true, could raise it."
     elif final_score >= 45:
         hire_rec = "Maybe"
-        verdict = f"Moderate fit ({final_score}% match score). Key requirements like {', '.join(missing_skills[:3])} are missing or need clearer emphasis."
+        verdict = f"Moderate match (score {final_score}/100). Keywords such as {', '.join(missing_skills[:3]) or 'several from the job description'} are missing or need clearer emphasis."
     else:
         hire_rec = "No"
-        verdict = f"Low relevance score ({final_score}% match score). Several essential qualifications and keywords from the job description are absent."
+        verdict = f"Low keyword match (score {final_score}/100). Many keywords from the job description do not appear in the resume."
 
-    # Generate Strengths
     strengths = []
     if matched_skills:
-        strengths.append(f"Demonstrates key technical competencies: {', '.join(matched_skills[:4])}.")
-    if len(metrics) > 0:
-        strengths.append("Includes measurable impact and numerical metrics.")
-    if "experience" in r_lower:
-        strengths.append("Structured work history with documented accomplishments.")
+        strengths.append(f"Resume mentions these skills from the job description: {', '.join(matched_skills[:4])}.")
+    if metrics:
+        strengths.append("Includes numbers/metrics.")
+    if "experience" in found_sections:
+        strengths.append("Has an Experience section.")
     if not strengths:
-        strengths.append("Clear readability and formatted sections.")
+        strengths.append("Readable text was extracted from the resume.")
 
-    # Generate Improvements
     improvements = []
     if missing_skills:
-        improvements.append(f"Incorporate missing target keywords into your skills and work experience sections: {', '.join(missing_skills[:5])}.")
+        improvements.append(f"If you really have them, add these keywords to your skills and experience sections: {', '.join(missing_skills[:5])}.")
     if len(metrics) < 2:
-        improvements.append("Add quantifiable metrics (%, $, scale, team size) to every bullet point in work experience.")
-    improvements.append("Tailor your summary statement to explicitly match the target job title and key deliverables.")
+        improvements.append("Add measurable results (%, $, scale, team size) to your bullet points.")
+    improvements.append("Tailor your summary to the job title and the main requirements in the job description.")
 
-    # Sample Bullet Rewrites based on missing skills / verbs
+    # Offline mode cannot rewrite bullets with AI. Point at real weak bullets in the resume
+    # and tell the user how to improve them, without inventing numbers.
     bullet_rewrites = []
-    if missing_skills and "experience" in r_lower:
-        top_miss = missing_skills[0]
+    for line in resume_text.splitlines():
+        stripped = line.strip()
+        if stripped[:1] in "-*\u2022" and len(stripped) > 25 and not re.search(r"\d", stripped):
+            bullet_rewrites.append({
+                "original": stripped.lstrip("-*\u2022 ").strip(),
+                "improved": "No AI rewrite in offline mode. Add a real measurable result to this bullet, "
+                            "e.g. 'Built X using Y, which reduced Z by N%' (use your own numbers).",
+            })
+        if len(bullet_rewrites) == 3:
+            break
+    if not bullet_rewrites:
         bullet_rewrites.append({
-            "original": "Worked on project development using generic tools.",
-            "improved": f"Architected and deployed enterprise solution utilizing {top_miss}, reducing latency by 35% and improving team efficiency."
+            "original": "(no bullet without numbers found)",
+            "improved": "Add your Groq/Gemini/OpenAI key in Advanced AI Settings for AI-written bullet rewrites.",
         })
-    bullet_rewrites.append({
-        "original": "Responsible for managing software applications and fixing bugs.",
-        "improved": "Spearheaded end-to-end development and automated debugging workflows, resolving 50+ critical issues and boosting system uptime to 99.9%."
-    })
 
     return {
         "match_score": final_score,
@@ -339,7 +341,7 @@ def fallback_heuristic_analyzer(resume_text: str, job_description: str) -> Dict[
         "missing_skills": missing_skills,
         "matched_skills": matched_skills,
         "improvements": improvements,
-        "ats_tips": ats_tips or ["Use standard fonts and avoid nested tables/images that confuse ATS scanners."],
+        "ats_tips": ats_tips or ["Use standard fonts and avoid tables/images that confuse ATS scanners."],
         "bullet_rewrites": bullet_rewrites,
         "hire_recommendation": hire_rec
     }
