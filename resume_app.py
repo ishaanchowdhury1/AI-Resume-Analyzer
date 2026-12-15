@@ -1,11 +1,12 @@
 """
 AI Resume Analyzer & ATS Optimizer — Streamlit App
-Upgraded with Zero-API-Key requirement, unlimited file upload support, multi-format extraction,
-and AI bullet rewriting.
+Works without an API key (built-in rule-based keyword engine). With a Groq, Gemini or
+OpenAI key it uses an LLM for the analysis and bullet rewrites.
 """
 
 import os
 import json
+import html
 import streamlit as st
 from resume_analyzer import analyze_resume, extract_text_from_file, fallback_heuristic_analyzer
 
@@ -197,9 +198,10 @@ st.markdown("""
 with st.sidebar:
     st.markdown("### 📁 File Upload Info")
     st.markdown("""
-    - **No File Size Limit** (up to 2 GB)
+    - **Max file size**: 200 MB (Streamlit default)
     - **Formats Supported**: PDF, DOCX, DOC, TXT, MD
-    - **Offline Engine**: Default ATS matching requires no key or account.
+    - **Offline Engine**: Default keyword matching runs without a key or account.
+    - **Privacy**: Without a key, nothing leaves this app. With a key, your resume and job description are sent to the provider you pick.
     """)
     
     st.divider()
@@ -208,14 +210,14 @@ with st.sidebar:
     - 📊 **Overall Match Score (0-100)**
     - 🎯 **Matched vs Missing Keywords**
     - 🛠️ **ATS Format & Content Audit**
-    - 🚀 **AI Bullet Point Rewriter**
+    - 🚀 **Bullet Point Suggestions** (AI rewrites need an API key)
     - 📄 **Exportable Analysis Report**
     """)
 
     st.divider()
     # Collapsed Streamlit Expander titled "Advanced AI Settings (Optional)"
     with st.expander("Advanced AI Settings (Optional)", expanded=False):
-        st.caption("Provide an API key to enable LLM-powered insights. Leave empty to use the built-in ATS engine.")
+        st.caption("Provide an API key to enable LLM-powered insights (your text is sent to that provider). Leave empty to use the built-in keyword engine. Keys are used for this session only and are not stored.")
         api_key = st.text_input("API Key", type="password", placeholder="Paste API Key here...", help="Supported: Groq, Gemini, OpenAI")
         provider = st.selectbox("Provider", ["Auto-detect", "Groq", "Gemini", "OpenAI"])
 
@@ -224,7 +226,7 @@ with st.sidebar:
 st.markdown("""
 <div class="hero-container">
     <div class="hero-title">AI Resume Analyzer & ATS Optimizer</div>
-    <div class="hero-sub">Instant Feedback · ATS Keyword Match · Unlimited File Size · 100% Free & No API Key Needed</div>
+    <div class="hero-sub">ATS Keyword Match · Works Without an API Key · Optional LLM Analysis</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -350,9 +352,13 @@ if analyze_btn:
 
     if "warning" in result:
         st.warning(result["warning"])
+    elif user_key:
+        st.caption("Analysis by an LLM (the provider you selected). Scores are estimates.")
+    else:
+        st.caption("Analysis by the built-in rule-based keyword engine (no AI model). Scores are rough estimates.")
 
     st.divider()
-    st.markdown("## 📊 Analysis Dashboard")
+    st.markdown("## 📊 Results")
     st.write("")
 
     # Top Metric Summary Cards
@@ -386,8 +392,8 @@ if analyze_btn:
     with m_col4:
         st.markdown(f'''
         <div class="metric-card">
-            <div style="margin-bottom:12px"><span class="hire-badge {hire_class}">{hire}</span></div>
-            <div class="score-label">Recruiter Verdict</div>
+            <div style="margin-bottom:12px"><span class="hire-badge {hire_class}">{html.escape(str(hire))}</span></div>
+            <div class="score-label">Fit Rating</div>
         </div>
         ''', unsafe_allow_html=True)
 
@@ -397,13 +403,13 @@ if analyze_btn:
     tab1, tab2, tab3, tab4, tab5 = st.tabs([
         "📋 Overview & Fit Assessment",
         "🎯 Skills & Keyword Gap Matrix",
-        "🚀 AI Bullet Point Rewriter",
+        "🚀 Bullet Point Suggestions",
         "🛠️ ATS Formatting & Audit",
         "📄 Raw Resume Text"
     ])
 
     with tab1:
-        st.markdown(f'<div class="verdict-box"><b>Executive Assessment:</b><br>{result.get("verdict", "")}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="verdict-box"><b>Assessment:</b><br>{html.escape(str(result.get("verdict", "")))}</div>', unsafe_allow_html=True)
         
         c_a, c_b = st.columns(2, gap="large")
         with c_a:
@@ -424,7 +430,7 @@ if analyze_btn:
             matched = result.get("matched_skills", [])
             st.markdown('<div class="section-card"><div class="section-title">✅ Matched Qualifications & Skills</div>', unsafe_allow_html=True)
             if matched:
-                st.markdown("".join([f'<span class="tag tag-green">{s}</span>' for s in matched]), unsafe_allow_html=True)
+                st.markdown("".join([f'<span class="tag tag-green">{html.escape(str(s))}</span>' for s in matched]), unsafe_allow_html=True)
             else:
                 st.info("No specific technical skills matched automatically.")
             st.markdown('</div>', unsafe_allow_html=True)
@@ -433,22 +439,22 @@ if analyze_btn:
             missing = result.get("missing_skills", [])
             st.markdown('<div class="section-card"><div class="section-title">⚠️ Missing Target Keywords</div>', unsafe_allow_html=True)
             if missing:
-                st.markdown("".join([f'<span class="tag tag-red">{s}</span>' for s in missing]), unsafe_allow_html=True)
+                st.markdown("".join([f'<span class="tag tag-red">{html.escape(str(s))}</span>' for s in missing]), unsafe_allow_html=True)
             else:
-                st.success("All primary job keywords were identified in the resume!")
+                st.success("All keywords found in the job description were found in the resume.")
             st.markdown('</div>', unsafe_allow_html=True)
 
     with tab3:
-        st.markdown("### 🚀 Tailored Bullet Point Rewrites")
-        st.caption("Transform generic or weak bullet points into high-impact, ATS-optimized statements tailored to the job description.")
+        st.markdown("### 🚀 Bullet Point Suggestions")
+        st.caption("With an API key, an LLM rewrites weak bullets for the job description. Without a key, this tab only flags bullets that have no numbers. Only use numbers that are true for you.")
         
         rewrites = result.get("bullet_rewrites", [])
         if rewrites:
             for item in rewrites:
                 st.markdown(f'''
                 <div class="rewrite-card">
-                    <div class="rewrite-orig">❌ Original: {item.get("original", "")}</div>
-                    <div class="rewrite-new">✅ Optimized: {item.get("improved", "")}</div>
+                    <div class="rewrite-orig">❌ Original: {html.escape(str(item.get("original", "")))}</div>
+                    <div class="rewrite-new">✅ Suggestion: {html.escape(str(item.get("improved", "")))}</div>
                 </div>
                 ''', unsafe_allow_html=True)
         else:
@@ -468,7 +474,7 @@ if analyze_btn:
     st.divider()
     st.markdown("### 📥 Download Analysis Report")
     
-    report_md = f"""# AI Resume & ATS Analysis Report
+    report_md = f"""# Resume & ATS Analysis Report
 **Match Score**: {score} / 100
 **Hire Recommendation**: {hire}
 
