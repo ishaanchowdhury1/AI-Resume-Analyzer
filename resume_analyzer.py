@@ -15,15 +15,171 @@ from typing import Dict, Any, List, Optional, Tuple
 MAX_RESUME_CHARS = 12000
 MAX_JD_CHARS = 6000
 
-KNOWN_SKILLS = [
-    "python", "java", "javascript", "typescript", "c++", "c#", "go", "golang", "rust",
-    "react", "react.js", "next.js", "vue", "angular", "node.js", "express", "django", "flask", "fastapi",
-    "sql", "postgresql", "mysql", "mongodb", "redis", "elasticsearch", "cassandra",
-    "aws", "azure", "gcp", "docker", "kubernetes", "terraform", "ci/cd", "git", "github", "gitlab",
-    "rest api", "graphql", "microservices", "agile", "scrum", "jira", "linux", "bash",
-    "machine learning", "deep learning", "nlp", "llm", "tensorflow", "pytorch", "pandas", "numpy", "scikit-learn",
-    "html", "css", "tailwind", "bootstrap", "spark", "hadoop", "kafka", "tableau", "power bi"
-]
+SKILL_CATALOG: Dict[str, List[str]] = {
+    # Languages
+    "Python": ["python", "py"],
+    "Java": ["java"],
+    "JavaScript": ["javascript", "js", "ecmascript", "es6"],
+    "TypeScript": ["typescript", "ts"],
+    "C++": ["c++", "cpp"],
+    "C#": ["c#", "csharp", "c sharp"],
+    "Go": ["go", "golang"],
+    "Rust": ["rust"],
+    "Ruby": ["ruby"],
+    "PHP": ["php"],
+    "Swift": ["swift"],
+    "Kotlin": ["kotlin"],
+    "Scala": ["scala"],
+    "Dart": ["dart"],
+    "SQL": ["sql"],
+    "Bash": ["bash", "shell scripting"],
+    "PowerShell": ["powershell"],
+    "MATLAB": ["matlab"],
+    "Solidity": ["solidity"],
+    "Perl": ["perl"],
+    # Frontend & Mobile
+    "React": ["react", "react.js", "reactjs"],
+    "Next.js": ["next.js", "nextjs"],
+    "Vue.js": ["vue", "vue.js", "vuejs"],
+    "Nuxt.js": ["nuxt", "nuxt.js", "nuxtjs"],
+    "Angular": ["angular", "angularjs"],
+    "Svelte": ["svelte", "sveltekit"],
+    "HTML": ["html", "html5"],
+    "CSS": ["css", "css3"],
+    "Sass": ["sass", "scss"],
+    "Tailwind CSS": ["tailwind", "tailwind css", "tailwindcss"],
+    "Bootstrap": ["bootstrap"],
+    "Redux": ["redux"],
+    "Material UI": ["material ui", "mui"],
+    "Webpack": ["webpack"],
+    "Vite": ["vite"],
+    "Flutter": ["flutter"],
+    "React Native": ["react native"],
+    "iOS": ["ios"],
+    "Android": ["android"],
+    "UI/UX": ["ui/ux", "ux/ui", "user experience"],
+    # Backend & APIs
+    "Node.js": ["node.js", "nodejs"],
+    "Express.js": ["express", "express.js", "expressjs"],
+    "NestJS": ["nestjs", "nest.js"],
+    "Django": ["django"],
+    "Flask": ["flask"],
+    "FastAPI": ["fastapi", "fast api"],
+    "Spring Boot": ["spring boot", "springboot"],
+    ".NET": [".net", "dotnet", "asp.net"],
+    "Laravel": ["laravel"],
+    "Ruby on Rails": ["ruby on rails", "rails"],
+    "GraphQL": ["graphql", "graph ql"],
+    "REST API": ["rest api", "rest apis", "restful", "restful api", "restful apis"],
+    "gRPC": ["grpc"],
+    "WebSockets": ["websockets", "websocket"],
+    "Microservices": ["microservices", "microservice"],
+    "Celery": ["celery"],
+    # Databases & Storage
+    "PostgreSQL": ["postgresql", "postgres", "psql"],
+    "MySQL": ["mysql"],
+    "SQLite": ["sqlite"],
+    "SQL Server": ["sql server", "mssql", "t-sql"],
+    "Oracle": ["oracle db", "oracle database", "pl/sql"],
+    "MongoDB": ["mongodb", "mongo"],
+    "Redis": ["redis"],
+    "Elasticsearch": ["elasticsearch", "elastic search", "elk"],
+    "Cassandra": ["cassandra"],
+    "DynamoDB": ["dynamodb", "dynamo db"],
+    "Firebase": ["firebase", "firestore"],
+    "Supabase": ["supabase"],
+    "Neo4j": ["neo4j"],
+    "Snowflake": ["snowflake"],
+    "BigQuery": ["bigquery", "big query"],
+    # Cloud & DevOps
+    "AWS": ["aws", "amazon web services"],
+    "Azure": ["azure", "microsoft azure"],
+    "Google Cloud": ["gcp", "google cloud", "google cloud platform"],
+    "Docker": ["docker", "dockerfile"],
+    "Kubernetes": ["kubernetes", "k8s"],
+    "Helm": ["helm"],
+    "Terraform": ["terraform"],
+    "Ansible": ["ansible"],
+    "Jenkins": ["jenkins"],
+    "GitHub Actions": ["github actions"],
+    "GitLab CI": ["gitlab ci", "gitlab ci/cd"],
+    "CircleCI": ["circleci", "circle ci"],
+    "CI/CD": ["ci/cd", "cicd", "ci cd", "continuous integration"],
+    "Linux": ["linux"],
+    "Nginx": ["nginx"],
+    "Apache": ["apache"],
+    "Prometheus": ["prometheus"],
+    "Grafana": ["grafana"],
+    "Datadog": ["datadog"],
+    "Sentry": ["sentry"],
+    "Serverless": ["serverless"],
+    "AWS Lambda": ["aws lambda"],
+    "OpenTelemetry": ["opentelemetry", "otel"],
+    "CloudFormation": ["cloudformation"],
+    # Data Engineering & Analytics
+    "Apache Spark": ["spark", "apache spark", "pyspark"],
+    "Hadoop": ["hadoop"],
+    "Kafka": ["kafka", "apache kafka"],
+    "Airflow": ["airflow", "apache airflow"],
+    "dbt": ["dbt"],
+    "ETL": ["etl", "extract transform load"],
+    "Pandas": ["pandas"],
+    "NumPy": ["numpy"],
+    "SciPy": ["scipy"],
+    "Matplotlib": ["matplotlib"],
+    "Seaborn": ["seaborn"],
+    "Plotly": ["plotly"],
+    "Tableau": ["tableau"],
+    "Power BI": ["power bi", "powerbi"],
+    "Looker": ["looker"],
+    "Excel": ["excel", "microsoft excel"],
+    "Databricks": ["databricks"],
+    "Redshift": ["redshift", "amazon redshift"],
+    # Machine Learning & AI
+    "Machine Learning": ["machine learning", "ml"],
+    "Deep Learning": ["deep learning", "dl"],
+    "NLP": ["nlp", "natural language processing"],
+    "LLM": ["llm", "llms", "large language model", "large language models"],
+    "Generative AI": ["generative ai", "genai", "gen ai"],
+    "RAG": ["rag", "retrieval augmented generation", "retrieval-augmented generation"],
+    "Computer Vision": ["computer vision", "opencv"],
+    "TensorFlow": ["tensorflow"],
+    "PyTorch": ["pytorch"],
+    "Keras": ["keras"],
+    "scikit-learn": ["scikit-learn", "scikit learn", "sklearn"],
+    "XGBoost": ["xgboost"],
+    "LightGBM": ["lightgbm"],
+    "LangChain": ["langchain"],
+    "LlamaIndex": ["llamaindex", "llama index"],
+    "Hugging Face": ["hugging face", "huggingface"],
+    "OpenAI API": ["openai api", "openai"],
+    "Prompt Engineering": ["prompt engineering"],
+    "MLOps": ["mlops"],
+    "Vector Database": ["vector database", "vector db", "vectordb"],
+    "Pinecone": ["pinecone"],
+    "ChromaDB": ["chromadb", "chroma db"],
+    # Testing, Security & Practices
+    "pytest": ["pytest"],
+    "Jest": ["jest"],
+    "Cypress": ["cypress"],
+    "Playwright": ["playwright"],
+    "Selenium": ["selenium"],
+    "JUnit": ["junit"],
+    "Unit Testing": ["unit testing", "unit tests"],
+    "Integration Testing": ["integration testing", "integration tests"],
+    "TDD": ["tdd", "test-driven development", "test driven development"],
+    "Git": ["git"],
+    "GitHub": ["github"],
+    "GitLab": ["gitlab"],
+    "Agile": ["agile"],
+    "Scrum": ["scrum"],
+    "Kanban": ["kanban"],
+    "Jira": ["jira"],
+    "OAuth": ["oauth", "oauth2", "oauth 2.0"],
+    "JWT": ["jwt", "json web token"],
+}
+
+KNOWN_SKILLS: List[str] = [name.lower() for name in SKILL_CATALOG]
 
 
 SYSTEM_PROMPT = """You are an elite ATS (Applicant Tracking System) Specialist and Senior Technical Recruiter with 15 years of experience.
@@ -216,9 +372,14 @@ def _parse_json_response(raw_text: str) -> Dict[str, Any]:
 
 
 def _has_term(text: str, term: str) -> bool:
-    """True if `term` appears in `text` as a whole word/phrase (so 'go' does not match 'good')."""
-    pattern = r"(?<![a-z0-9+#])" + re.escape(term) + r"(?![a-z0-9+#])"
+    """True if `term` appears in `text` as a whole word/phrase (so 'go' does not match 'good' and 'js' does not match 'node.js')."""
+    pattern = r"(?<![a-z0-9+#.])" + re.escape(term) + r"(?![a-z0-9+#])"
     return re.search(pattern, text) is not None
+
+
+def _has_skill(text: str, aliases: List[str]) -> bool:
+    """True if any alias for a skill appears in `text` as a whole word/phrase."""
+    return any(_has_term(text, alias) for alias in aliases)
 
 
 def fallback_heuristic_analyzer(resume_text: str, job_description: str) -> Dict[str, Any]:
@@ -246,19 +407,22 @@ def fallback_heuristic_analyzer(resume_text: str, job_description: str) -> Dict[
         if w not in common_stop_words and not w.isdigit() and w not in keywords_jd:
             keywords_jd.append(w)
 
-    jd_skills = [s for s in KNOWN_SKILLS if _has_term(j_lower, s)]
-    if not jd_skills:
-        jd_skills = keywords_jd[:15]
+    jd_skills = [
+        (name, aliases)
+        for name, aliases in SKILL_CATALOG.items()
+        if _has_skill(j_lower, aliases)
+    ]
 
-    matched_skills = []
-    missing_skills = []
-    for skill in jd_skills:
-        if _has_term(r_lower, skill):
-            matched_skills.append(skill.title())
-        else:
-            missing_skills.append(skill.title())
+    if jd_skills:
+        matched_skills = [name for name, aliases in jd_skills if _has_skill(r_lower, aliases)]
+        missing_skills = [name for name, aliases in jd_skills if not _has_skill(r_lower, aliases)]
+    else:
+        fallback_keywords = keywords_jd[:15]
+        matched_skills = [kw.title() for kw in fallback_keywords if _has_term(r_lower, kw)]
+        missing_skills = [kw.title() for kw in fallback_keywords if not _has_term(r_lower, kw)]
 
-    match_ratio = len(matched_skills) / max(len(jd_skills), 1)
+    total_target_skills = len(matched_skills) + len(missing_skills)
+    match_ratio = len(matched_skills) / max(total_target_skills, 1)
     keyword_score = min(int(match_ratio * 100), 100)
 
     format_score = 0
@@ -291,7 +455,7 @@ def fallback_heuristic_analyzer(resume_text: str, job_description: str) -> Dict[
 
     if final_score >= 80:
         hire_rec = "Strong Yes"
-        verdict = f"Strong keyword alignment. Matched {len(matched_skills)} of {len(jd_skills)} skills found in the job description."
+        verdict = f"Strong keyword alignment. Matched {len(matched_skills)} of {total_target_skills} skills found in the job description."
     elif final_score >= 65:
         hire_rec = "Yes"
         verdict = f"Good keyword match (score {final_score}/100). Adding the missing skills, where true, could raise it."
