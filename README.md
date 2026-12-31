@@ -1,5 +1,7 @@
 # AI Resume Analyzer & ATS Optimizer
 
+[![Tests](https://github.com/ishaanchowdhury1/AI-Resume-Analyzer/actions/workflows/tests.yml/badge.svg)](https://github.com/ishaanchowdhury1/AI-Resume-Analyzer/actions/workflows/tests.yml)
+
 A Streamlit app that compares a resume with a job description and shows a keyword match score, missing skills, basic ATS format checks and bullet-point suggestions.
 
 It works in two modes:
@@ -14,7 +16,7 @@ It works in two modes:
 ## What it does
 
 - Reads PDF, DOCX, TXT and MD resumes (PDF text via pdfplumber, with pypdf as a fallback).
-- **Offline mode:** finds known skills in the job description (about 70 keywords such as Python, React, AWS), checks whether the resume mentions each one as a whole word, then checks contact details, section headings (Experience, Education, Skills, Projects) and the presence of numbers. The score is 65% keyword match and 35% format checks. Results are the same every run.
+- **Offline mode:** finds known skills in the job description (62 keywords such as Python, React, AWS), checks whether the resume mentions each one as a whole word, then checks contact details, section headings (Experience, Education, Skills, Projects) and the presence of numbers. The score is 65% keyword match and 35% format checks. Results are the same every run.
 - **LLM mode:** asks the model for a JSON result (score, strengths, missing skills, improvements, bullet rewrites). If the call fails or the key is wrong, the app falls back to offline mode and says so.
 - Lets you download the result as Markdown or JSON.
 
@@ -49,18 +51,22 @@ Open http://localhost:8501. For LLM mode, paste a Groq, Gemini or OpenAI key und
 ## Tests
 
 ```bash
-python test_app_modes.py
+pip install -r requirements.txt pytest
+pytest -q
 ```
 
-These check offline scoring, that a bad key falls back safely without leaking the key, and text extraction.
+30 offline tests check deterministic scoring, whole-word matching, skill detection, empty-input handling, score clamping, safe fallback without leaking API keys, DOCX/TXT/MD/PDF extraction (with pypdf fallback) and LLM input truncation (12,000 resume / 6,000 job description characters). No API keys are required.
 
 ## Project structure
 
 ```text
-resume_app.py        Streamlit interface
-resume_analyzer.py   Text extraction, offline engine, LLM calls
-test_app_modes.py    Offline-mode and key-safety tests
-requirements.txt     Dependencies
+resume_app.py              Streamlit interface
+resume_analyzer.py         Text extraction, offline engine, LLM calls
+tests/conftest.py          Test import setup
+tests/test_app_modes.py    Offline-mode, key-safety, and text-extraction tests
+tests/test_analyzer.py     Unit tests for scoring, matching, extraction, and truncation
+.github/workflows/tests.yml GitHub Actions CI (Python 3.11 and 3.12)
+requirements.txt           Dependencies
 ```
 
 ## Author

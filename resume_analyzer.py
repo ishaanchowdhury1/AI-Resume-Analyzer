@@ -12,6 +12,20 @@ import json
 from typing import Dict, Any, List, Optional, Tuple
 
 
+MAX_RESUME_CHARS = 12000
+MAX_JD_CHARS = 6000
+
+KNOWN_SKILLS = [
+    "python", "java", "javascript", "typescript", "c++", "c#", "go", "golang", "rust",
+    "react", "react.js", "next.js", "vue", "angular", "node.js", "express", "django", "flask", "fastapi",
+    "sql", "postgresql", "mysql", "mongodb", "redis", "elasticsearch", "cassandra",
+    "aws", "azure", "gcp", "docker", "kubernetes", "terraform", "ci/cd", "git", "github", "gitlab",
+    "rest api", "graphql", "microservices", "agile", "scrum", "jira", "linux", "bash",
+    "machine learning", "deep learning", "nlp", "llm", "tensorflow", "pytorch", "pandas", "numpy", "scikit-learn",
+    "html", "css", "tailwind", "bootstrap", "spark", "hadoop", "kafka", "tableau", "power bi"
+]
+
+
 SYSTEM_PROMPT = """You are an elite ATS (Applicant Tracking System) Specialist and Senior Technical Recruiter with 15 years of experience.
 Analyze the provided candidate resume against the given Job Description.
 
@@ -147,7 +161,7 @@ def _analyze_with_groq(resume_text: str, job_description: str, api_key: str) -> 
             {"role": "system", "content": SYSTEM_PROMPT},
             {
                 "role": "user",
-                "content": f"RESUME:\n{resume_text[:12000]}\n\nJOB DESCRIPTION:\n{job_description[:6000]}"
+                "content": f"RESUME:\n{resume_text[:MAX_RESUME_CHARS]}\n\nJOB DESCRIPTION:\n{job_description[:MAX_JD_CHARS]}"
             }
         ],
         temperature=0.2,
@@ -163,7 +177,7 @@ def _analyze_with_gemini(resume_text: str, job_description: str, api_key: str) -
     from google import genai
     client = genai.Client(api_key=api_key)
     
-    prompt = f"{SYSTEM_PROMPT}\n\nRESUME:\n{resume_text[:12000]}\n\nJOB DESCRIPTION:\n{job_description[:6000]}"
+    prompt = f"{SYSTEM_PROMPT}\n\nRESUME:\n{resume_text[:MAX_RESUME_CHARS]}\n\nJOB DESCRIPTION:\n{job_description[:MAX_JD_CHARS]}"
     response = client.models.generate_content(
         model="gemini-2.5-flash",
         contents=prompt,
@@ -182,7 +196,7 @@ def _analyze_with_openai(resume_text: str, job_description: str, api_key: str) -
         "model": "gpt-4o-mini",
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"RESUME:\n{resume_text[:12000]}\n\nJOB DESCRIPTION:\n{job_description[:6000]}"}
+            {"role": "user", "content": f"RESUME:\n{resume_text[:MAX_RESUME_CHARS]}\n\nJOB DESCRIPTION:\n{job_description[:MAX_JD_CHARS]}"}
         ],
         "temperature": 0.2
     }
@@ -232,17 +246,7 @@ def fallback_heuristic_analyzer(resume_text: str, job_description: str) -> Dict[
         if w not in common_stop_words and not w.isdigit() and w not in keywords_jd:
             keywords_jd.append(w)
 
-    known_skills = [
-        "python", "java", "javascript", "typescript", "c++", "c#", "go", "golang", "rust",
-        "react", "react.js", "next.js", "vue", "angular", "node.js", "express", "django", "flask", "fastapi",
-        "sql", "postgresql", "mysql", "mongodb", "redis", "elasticsearch", "cassandra",
-        "aws", "azure", "gcp", "docker", "kubernetes", "terraform", "ci/cd", "git", "github", "gitlab",
-        "rest api", "graphql", "microservices", "agile", "scrum", "jira", "linux", "bash",
-        "machine learning", "deep learning", "nlp", "llm", "tensorflow", "pytorch", "pandas", "numpy", "scikit-learn",
-        "html", "css", "tailwind", "bootstrap", "spark", "hadoop", "kafka", "tableau", "power bi"
-    ]
-
-    jd_skills = [s for s in known_skills if _has_term(j_lower, s)]
+    jd_skills = [s for s in KNOWN_SKILLS if _has_term(j_lower, s)]
     if not jd_skills:
         jd_skills = keywords_jd[:15]
 
