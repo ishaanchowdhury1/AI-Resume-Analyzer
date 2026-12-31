@@ -231,60 +231,66 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# Sample Data Handler
+# Sample Data Handler (fictional placeholder data only)
+SAMPLE_RESUME_TEXT = """JORDAN PARK
+Senior Full Stack Engineer | Seattle, WA | jordan.park@example.com | (555) 014-8291 | linkedin.com/in/example-jordan | github.com/example-jordan
+
+SUMMARY
+Full Stack Engineer with 6+ years of experience building web applications, microservices, and REST APIs. Proficient in Python, React, Node.js, TypeScript, PostgreSQL, and AWS cloud deployments.
+
+EXPERIENCE
+Senior Software Engineer | Northwind Labs | 2022 – Present
+- Built microservices using Python (FastAPI), React, and Postgres, serving 2M+ daily API requests.
+- Migrated legacy services to Docker and K8s on AWS (EKS), reducing infrastructure costs by 35%.
+- Guided a team of 5 engineers in Agile delivery, shortening release cycles from 2 weeks to 3 days.
+
+Software Engineer | Contoso Cloud | 2019 – 2022
+- Built single-page frontend applications with React.js, Redux, and Tailwind CSS.
+- Automated CI/CD pipelines with GitHub Actions, lowering deployment defects by 45%.
+- Tuned SQL queries in PostgreSQL to improve dashboard load times by 60%.
+
+SKILLS
+Programming: Python, JS, TypeScript, SQL, HTML, CSS, C++
+Frameworks: React, Node.js, Express.js, FastAPI, Django, Tailwind CSS
+Cloud & DevOps: AWS, Docker, Kubernetes, Git, GitHub Actions, CI/CD, Terraform
+Databases: PostgreSQL, Redis, MongoDB
+
+PROJECTS
+- Built an internal developer portal that cut onboarding time by 30%.
+
+EDUCATION
+B.S. in Computer Science | Example State University | 2015 – 2019
+"""
+
+SAMPLE_JD_TEXT = """Senior Full Stack Software Engineer
+
+We are hiring a Senior Full Stack Engineer for our core product team.
+
+Responsibilities:
+- Design, build, and maintain web applications and backend microservices.
+- Build frontend interfaces using React and TypeScript.
+- Improve backend services in Python (FastAPI or Django) and Node.js.
+- Manage AWS infrastructure with Docker, Kubernetes, and Terraform.
+
+Requirements:
+- 5+ years of full stack development experience.
+- Strong experience with Python, JavaScript, TypeScript, React, and Node.js.
+- Experience with PostgreSQL or MySQL, and Redis caching.
+- Hands-on experience with AWS, Docker, Kubernetes, and CI/CD pipelines.
+- Bachelor's degree in Computer Science or equivalent practical experience.
+"""
+
 if "sample_loaded" not in st.session_state:
     st.session_state.sample_loaded = False
     st.session_state.sample_resume = ""
-    st.session_state.sample_jd = ""
+    st.session_state.jd_input = ""
 
 sample_col, _ = st.columns([1, 2])
 with sample_col:
-    if st.button("✨ Load Sample Resume & Job Description"):
+    if st.button("Try a sample"):
         st.session_state.sample_loaded = True
-        st.session_state.sample_resume = """JOHN DOE
-Senior Full Stack Engineer | San Francisco, CA | john@example.com | (555) 019-2834 | linkedin.com/in/johndoe | github.com/johndoe
-
-SUMMARY
-Versatile Full Stack Engineer with 6+ years of experience designing scalable web applications, microservices, and REST APIs. Proficient in Python, React, Node.js, TypeScript, PostgreSQL, and AWS cloud deployment.
-
-EXPERIENCE
-Senior Software Engineer | Acme Tech Solutions | 2022 – Present
-- Architected and built high-performance microservices using Python (FastAPI), React, and PostgreSQL, handling 2M+ daily active API calls.
-- Spearheaded migration from legacy monolithic server to Docker & Kubernetes on AWS (EKS), reducing infrastructure costs by 35%.
-- Led a team of 5 engineers in adopting Agile best practices, decreasing sprint cycle release times from 2 weeks to 3 days.
-
-Software Engineer | Innovate Cloud Inc. | 2019 – 2022
-- Developed responsive single-page frontend applications using React.js, Redux, and Tailwind CSS.
-- Implemented CI/CD pipelines using GitHub Actions, automating test suites and reducing deployment bugs by 45%.
-- Optimized complex SQL queries in PostgreSQL, improving dashboard data loading speeds by 60%.
-
-SKILLS
-Programming: Python, JavaScript, TypeScript, SQL, HTML/CSS, C++
-Frameworks: React.js, Node.js, Express, FastAPI, Django, Tailwind CSS
-Cloud & DevOps: AWS (S3, EC2, Lambda, EKS), Docker, Kubernetes, Git, CI/CD, Terraform
-Databases: PostgreSQL, Redis, MongoDB
-
-EDUCATION
-B.S. in Computer Science | University of California, Berkeley | 2015 – 2019
-"""
-        st.session_state.sample_jd = """Senior Full Stack Software Engineer
-
-We are seeking an experienced Senior Full Stack Engineer to join our core product team.
-
-Responsibilities:
-- Design, build, and maintain scalable web applications and distributed backend microservices.
-- Collaborate with product designers and engineers to build intuitive frontend user interfaces in React and TypeScript.
-- Optimize backend services in Python (FastAPI/Django) and Node.js for maximum performance and reliability.
-- Manage AWS cloud infrastructure using Docker, Kubernetes, and Terraform.
-
-Requirements:
-- 5+ years of full stack software development experience.
-- Strong proficiency in Python, JavaScript/TypeScript, React.js, and Node.js.
-- Deep experience with relational databases (PostgreSQL/MySQL) and caching (Redis).
-- Hands-on experience with AWS, Docker, Kubernetes, and CI/CD pipelines.
-- Proven track record of quantifying business impact and mentoring junior developers.
-- Bachelor's degree in Computer Science or equivalent practical experience.
-"""
+        st.session_state.sample_resume = SAMPLE_RESUME_TEXT
+        st.session_state.jd_input = SAMPLE_JD_TEXT
         st.rerun()
 
 
@@ -315,10 +321,9 @@ with col1:
 
 with col2:
     st.markdown("#### 🎯 Target Job Description")
-    initial_jd = st.session_state.sample_jd if st.session_state.sample_loaded else ""
     job_description = st.text_area(
         "Paste Job Description",
-        value=initial_jd,
+        key="jd_input",
         height=220,
         placeholder="Paste the target job description here...",
         label_visibility="collapsed"
@@ -330,7 +335,7 @@ analyze_btn = st.button("🚀 ANALYZE RESUME NOW", use_container_width=True)
 # Analysis Execution
 if analyze_btn:
     if not resume_text.strip():
-        st.error("Please upload a resume file or click 'Load Sample Resume'.")
+        st.error("Please upload a resume file or click 'Try a sample'.")
         st.stop()
     if not job_description.strip():
         st.error("Please paste the job description.")

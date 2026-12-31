@@ -13,6 +13,7 @@ from resume_analyzer import (
     KNOWN_SKILLS,
     MAX_JD_CHARS,
     MAX_RESUME_CHARS,
+    SKILL_CATALOG,
     _parse_json_response,
     analyze_resume,
     extract_text_from_file,
@@ -106,7 +107,7 @@ def test_whole_word_match_java_not_javascript():
 
 
 def test_whole_word_match_go_not_good_or_mongodb():
-    resume = "Good communicator who worked with MongoDB and Golang."
+    resume = "Good communicator who worked with MongoDB and wrote algorithms."
     jd = "Required skill: Go."
     res = fallback_heuristic_analyzer(resume, jd)
     assert "Go" in res["missing_skills"]
@@ -117,8 +118,86 @@ def test_whole_word_match_sql_not_mysql_or_postgresql():
     resume = "Managed MySQL and PostgreSQL databases in production."
     jd = "Required skill: SQL."
     res = fallback_heuristic_analyzer(resume, jd)
-    assert "Sql" in res["missing_skills"]
-    assert "Sql" not in res["matched_skills"]
+    assert "SQL" in res["missing_skills"]
+    assert "SQL" not in res["matched_skills"]
+
+
+def test_skill_catalog_has_no_duplicate_aliases():
+    seen: dict[str, str] = {}
+    for canonical, aliases in SKILL_CATALOG.items():
+        assert len(aliases) >= 1, f"{canonical} must have at least one alias"
+        for alias in aliases:
+            normalized = alias.lower()
+            assert normalized not in seen, (
+                f"Alias '{alias}' duplicated between '{seen[normalized]}' and '{canonical}'"
+            )
+            seen[normalized] = canonical
+
+
+@pytest.mark.parametrize(
+    "alias,canonical",
+    [
+        ("js", "JavaScript"),
+        ("es6", "JavaScript"),
+        ("ts", "TypeScript"),
+        ("py", "Python"),
+        ("cpp", "C++"),
+        ("csharp", "C#"),
+        ("golang", "Go"),
+        ("k8s", "Kubernetes"),
+        ("postgres", "PostgreSQL"),
+        ("psql", "PostgreSQL"),
+        ("mongo", "MongoDB"),
+        ("gcp", "Google Cloud"),
+        ("amazon web services", "AWS"),
+        ("cicd", "CI/CD"),
+        ("sklearn", "scikit-learn"),
+        ("ml", "Machine Learning"),
+        ("dl", "Deep Learning"),
+        ("natural language processing", "NLP"),
+        ("genai", "Generative AI"),
+        ("powerbi", "Power BI"),
+    ],
+)
+def test_skill_aliases_match_canonical_name(alias, canonical):
+    resume = f"Experience with {alias} in production."
+    jd = f"Looking for {canonical} skills."
+    res = fallback_heuristic_analyzer(resume, jd)
+    assert canonical in res["matched_skills"]
+    assert canonical not in res["missing_skills"]
+
+    # Reverse direction: alias in JD matches canonical name in resume.
+    reverse_res = fallback_heuristic_analyzer(
+        f"Experience with {canonical} in production.",
+        f"Looking for {alias} skills.",
+    )
+    assert canonical in reverse_res["matched_skills"]
+    assert canonical not in reverse_res["missing_skills"]
+
+
+@pytest.mark.parametrize(
+    "false_context,canonical",
+    [
+        ("Worked with JSON, JSX, RxJS, and Node.js configs.", "JavaScript"),
+        ("Analyzed stats, assets, and wrote unit tests.", "TypeScript"),
+        ("Edited happy copy and app.py scripts.", "Python"),
+        ("Managed HTML, XML, YAML, and TOML files.", "Machine Learning"),
+        ("Configured DDL scripts and DLT pipelines.", "Deep Learning"),
+        ("Built drag-and-drop storage with average latency.", "RAG"),
+        ("Maintained SCSS stylesheets for the marketing site.", "CSS"),
+        ("Updated Mongolian translation tables.", "MongoDB"),
+        ("Built reactive systems and reactivity demos.", "React"),
+        ("Reviewed the next node in the linked list.", "Next.js"),
+        ("Configured a worker node in the cluster.", "Node.js"),
+        ("Trained an email model on main domain details.", "Generative AI"),
+    ],
+)
+def test_skill_aliases_do_not_create_false_matches(false_context, canonical):
+    res = fallback_heuristic_analyzer(false_context, f"Required: {canonical}")
+    assert canonical in res["missing_skills"], (
+        f"False match for '{canonical}' in: {false_context}"
+    )
+    assert canonical not in res["matched_skills"]
 
 
 def test_every_skill_in_keyword_list_is_detected():

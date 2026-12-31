@@ -16,14 +16,21 @@ It works in two modes:
 ## What it does
 
 - Reads PDF, DOCX, TXT and MD resumes (PDF text via pdfplumber, with pypdf as a fallback).
-- **Offline mode:** finds known skills in the job description (62 keywords such as Python, React, AWS), checks whether the resume mentions each one as a whole word, then checks contact details, section headings (Experience, Education, Skills, Projects) and the presence of numbers. The score is 65% keyword match and 35% format checks. Results are the same every run.
+- Includes a **Try a sample** button that fills in a fictional resume and job description so you can test the app without uploading a file.
+- **Offline mode:** checks the job description and resume against 153 canonical skills (254 terms including aliases such as `js` → JavaScript, `k8s` → Kubernetes, `postgres` → PostgreSQL, `golang` → Go, `sklearn` → scikit-learn) using whole-word matching that ignores partial words and dotted suffixes (so `Java` does not match `JavaScript`, and `js` does not match `Node.js` or `JSON`). It then checks contact details, section headings (Experience, Education, Skills, Projects) and the presence of numbers. The score is 65% keyword match and 35% format checks. Results are the same every run.
 - **LLM mode:** asks the model for a JSON result (score, strengths, missing skills, improvements, bullet rewrites). If the call fails or the key is wrong, the app falls back to offline mode and says so.
 - Lets you download the result as Markdown or JSON.
+
+### What offline mode knows (and still does not)
+
+- **Knows:** 153 technical skills across languages, frontend/mobile, backend/APIs, databases, cloud/DevOps, data engineering/analytics, ML/AI, and testing/security/practices, plus common unambiguous aliases (254 total phrases).
+- **Still does not know:** single-letter languages (such as `C` or `R`), ambiguous short abbreviations (such as `cv`, `tf`, `bi`, `api`, `db`), soft skills, domain-specific certifications, years of experience, context, or phrasing outside the fixed alias list.
 
 ## Limits
 
 - The score is an **estimate**. It is not a real employer ATS score and does not predict interviews.
-- Offline mode only knows a fixed list of skills. It does not understand synonyms or context.
+- Offline mode only matches a fixed catalog of 153 skills and their aliases. It does not understand context, seniority, or unmapped synonyms.
+- Ambiguous abbreviations (for example `cv` or `tf`) and single-letter languages (`C`, `R`) are intentionally excluded to avoid false positives.
 - Offline mode does **not** rewrite bullets. It only lists bullets that have no numbers and tells you to add real ones.
 - LLM answers can be wrong or invented. Check them, and only use numbers that are true for you.
 - Only the first 12,000 characters of the resume and 6,000 of the job description are sent to a model.
@@ -55,7 +62,7 @@ pip install -r requirements.txt pytest
 pytest -q
 ```
 
-30 offline tests check deterministic scoring, whole-word matching, skill detection, empty-input handling, score clamping, safe fallback without leaking API keys, DOCX/TXT/MD/PDF extraction (with pypdf fallback) and LLM input truncation (12,000 resume / 6,000 job description characters). No API keys are required.
+63 offline tests check deterministic scoring, whole-word matching, skill and alias detection (without duplicate aliases or false matches), empty-input handling, score clamping, safe fallback without leaking API keys, DOCX/TXT/MD/PDF extraction (with pypdf fallback) and LLM input truncation (12,000 resume / 6,000 job description characters). No API keys are required.
 
 ## Project structure
 
